@@ -1,67 +1,80 @@
 import pandas as pd
 import numpy as np
+import matplotlib.pyplot as plt  # <-- NUEVA LIBRERÍA IMPORTADA
 
 # ==========================================
 # 1. LOS DATOS CRUDOS (Logs de Subakaneria 2026)
 # ==========================================
-# 'x' representa los meses del año (1=Ene, 2=Feb... 7=Jul).
-# 'y' representa el tráfico mensual consumido en Megabytes (MB).
 datos_servidor = {
     'mes_x': [1, 2, 3, 4, 5, 6, 7],
     'trafico_y_mb': [
-        2816.00,  # Ene (2.75 GB)
-        2723.84,  # Feb (2.66 GB)
-        1177.60,  # Mar (1.15 GB)
-        1044.48,  # Abr (1.02 GB)
-        1249.28,  # May (1.22 GB)
-        1484.80,  # Jun (1.45 GB)
-        744.13    # Jul (744.13 MB)
+        2816.00,  # Ene
+        2723.84,  # Feb
+        1177.60,  # Mar
+        1044.48,  # Abr
+        1249.28,  # May
+        1484.80,  # Jun
+        744.13    # Jul
     ]
 }
 
 df = pd.DataFrame(datos_servidor)
-print("--- 1. HISTÓRICO DE TRÁFICO (Ene-Jul 2026) ---")
+print("--- 1. HISTÓRICO DE TRÁFICO (Ene-Jul) ---")
 print(df.to_string(index=False))
 
-
 # ==========================================
-# 2. REGRESIÓN MATEMÁTICA (El modelo)
+# 2. REGRESIÓN MATEMÁTICA Y DERIVADA
 # ==========================================
-# Encontramos la ecuación polinómica (grado 3) que describe la curva de tu tráfico.
+# Descubrimos la fórmula f(x)
 coeficientes = np.polyfit(df['mes_x'], df['trafico_y_mb'], 3)
 f_x = np.poly1d(coeficientes)
 
-print("\n--- 2. LA FÓRMULA DE COMPORTAMIENTO f(x) ---")
-print(f_x)
-
-
-# ==========================================
-# 3. CÁLCULO DIFERENCIAL (La tendencia)
-# ==========================================
-# La derivada f'(x) nos indica la "aceleración" del tráfico. 
-# Si es negativa, el tráfico está cayendo. Si es positiva, está subiendo de golpe.
+# Calculamos la derivada f'(x)
 f_prima = np.polyder(f_x)
 
-print("\n--- 3. LA DERIVADA (Tasa de cambio) f'(x) ---")
-print(f_prima)
-
-
 # ==========================================
-# 4. PREDICCIÓN PARA AGOSTO (Mes 8)
+# 3. PREDICCIÓN PARA AGOSTO (Mes 8)
 # ==========================================
 mes_futuro = 8
-
-# Evaluamos la función original para estimar los MB de Agosto
 prediccion_mb = f_x(mes_futuro)
-# Evaluamos la derivada para saber a qué velocidad está cambiando la tendencia
 tendencia = f_prima(mes_futuro)
 
-print(f"\n--- 4. ANÁLISIS PREDICTIVO PARA AGOSTO ---")
+print(f"\n--- 2. ANÁLISIS PREDICTIVO PARA AGOSTO ---")
 print(f"Tráfico estimado: {prediccion_mb:.2f} MB")
-
 if tendencia < 0:
     print(f"Tendencia: A la baja (Desaceleración de {abs(tendencia):.2f} MB/mes)")
-    print("✅ Estado: La infraestructura actual es suficiente.")
 else:
     print(f"Tendencia: Al alza (Aceleración de {tendencia:.2f} MB/mes)")
-    print("⚠️ Nota: Monitorear recursos si la aceleración continúa.")
+
+# ==========================================
+# 4. MÓDULO VISUAL (MATPLOTLIB)
+# ==========================================
+print("\nGenerando gráfica predictiva...")
+
+# Creamos 100 puntos invisibles entre el mes 1 y el 8 para que la curva se dibuje suave
+x_curva = np.linspace(1, 8, 100)
+y_curva = f_x(x_curva)
+
+# Configuramos el lienzo del gráfico
+plt.figure(figsize=(10, 6))
+
+# Dibujamos los puntos reales de tu servidor (en rojo)
+plt.scatter(df['mes_x'], df['trafico_y_mb'], color='red', label='Datos Históricos (Logs)', zorder=5)
+
+# Dibujamos la curva polinomial que descubrió la matemática (en azul punteado)
+plt.plot(x_curva, y_curva, color='blue', linestyle='--', label='Tendencia Matemática f(x)')
+
+# Marcamos el futuro: La predicción de Agosto (punto verde gigante)
+plt.scatter(mes_futuro, prediccion_mb, color='green', s=150, label=f'Predicción Agosto: {prediccion_mb:.0f} MB', zorder=5)
+
+# Decoramos el gráfico (Textos, cuadrícula y líneas guía)
+plt.title('Monitoreo Predictivo de Tráfico - Servidor Subakaneria', fontsize=14, fontweight='bold')
+plt.xlabel('Meses del Año (1 = Ene, 8 = Ago)', fontsize=11)
+plt.ylabel('Tráfico Consumido (Megabytes)', fontsize=11)
+plt.axhline(y=prediccion_mb, color='green', linestyle=':', alpha=0.5) # Línea horizontal guía
+plt.axvline(x=mes_futuro, color='green', linestyle=':', alpha=0.5) # Línea vertical guía
+plt.legend()
+plt.grid(True, alpha=0.3)
+
+# ¡Mostramos la ventana gráfica!
+plt.show()
